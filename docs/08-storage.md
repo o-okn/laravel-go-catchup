@@ -243,7 +243,7 @@ func DeleteProject(ctx context.Context, project *models.Project) error {
 | 消したらファイルも消す | モデルイベント（`deleted` / `forceDeleting` / `deleting`） | action（`DeleteProject`）で明示的に |
 | テスト | `Storage::fake()` | `tests.New(t, laraveltest.FakeDisk())` |
 
-- **ファイルの後始末の書き場所**: PHP はモデルイベントに書くのが Laravel の標準で、`$project->delete()` を呼ぶ場所がどこであっても効く。代わりに「どこで何が消えるか」がコントローラーからは見えない。Laravel Go にもモデルのフック（`Deleting(ctx)`、削除の前に同じトランザクションの中で走る）とイベント（`model.Deleted[M]`、コミットの後にリスナーが走る）がある（`models.md#hooks`、`#events`）。ただ、フックはファイルを行より先に消すことになり、イベントの時点ではカスケードで添付の行が消えていてパスが読めない。どちらもタスクや添付がカスケードで消える分には走らない。そこで「パスを読む → 行を消す → ファイルを消す」の手順を action に並べた（AGENTS.md の「複数手順の操作は `actions/` に関数で」にも合う）。`model.Delete(r, &project)` を直接呼ぶ場所を新しく作るとファイルが残る、というのが Go 側の注意点
+- **ファイルの後始末の書き場所**: PHP はモデルイベントに書くのが Laravel の標準で、`$project->delete()` を呼ぶ場所がどこであっても効く。代わりに「どこで何が消えるか」がコントローラーからは見えない。Laravel Go にもモデルのフック（`Deleting(ctx)`、削除の前に同じトランザクションの中で走る）とイベント（`model.Deleted[M]`、コミットの後にリスナーが走る）がある（`models.md#hooks`、`#events`）。ただ、フックはファイルを行より先に消すことになり、イベントの時点ではカスケードで添付の行が消えていてパスが読めない。どちらもタスクや添付がカスケードで消える分には走らない。そこで「パスを読む → 行を消す → ファイルを消す」の手順を action に並べた（`writing-laravel-go-apps` スキルの「何度も使う複数手順の操作は `actions/` の関数に」にも合う）。`model.Delete(r, &project)` を直接呼ぶ場所を新しく作るとファイルが残る、というのが Go 側の注意点
 - **順番**: Go は「行を消してからファイルを消す」。PHP の `deleting` / `forceDeleting` は行が消える前に走るので「ファイルを先に消す」になり、そのあと行の削除が失敗するとファイルだけ無い添付が残りうる。PHP で順番を揃えるならトランザクションと `DB::afterCommit` を組み合わせるが、標準の書き方から外れるのでそのままにした
 - **ファイルの種類**: どちらも拡張子や `Content-Type` ヘッダーではなく中身で判定する。ただ PHP の `UploadedFile::fake()->create('x.pdf')` は**名前から**型を返すので、種類の検証をテストするには本物のファイルを作って渡す（下の「テスト」）
 

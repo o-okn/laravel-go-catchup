@@ -110,7 +110,7 @@ func Show(r *web.Request) *web.Response {
 | Inertia のページ | `resources/js/pages/*.tsx`（小文字始まり: `welcome.tsx`） | `resources/js/pages/*.tsx`（大文字始まり: `Welcome.tsx`） |
 | HTML の外枠 | `resources/views/app.blade.php` | `resources/views/app.html`（バイナリに埋め込む） |
 | テスト | `tests/Feature/`、`tests/Unit/`（Pest） | `tests/feature/`（`go test`、`tests.New(t)`） |
-| ローカルの DB など | `compose.yaml`（Sail: アプリ・pgsql・redis・mailpit） | `compose.yaml`（pgsql・redis だけ。アプリは手元の Go で動かす） |
+| ローカルの DB など | `compose.yaml`（Sail: アプリ・pgsql・redis・mailpit。[10 章](10-broadcasting.md)で reverb を足した） | `compose.yaml`（pgsql・redis だけ。アプリは手元の Go で動かす） |
 
 大きな違いは「登録のしかた」。PHP はディレクトリを走査したりサービスコンテナが型を見て解決したりと、置けば動くものが多い。Laravel Go は `bootstrap.Options()` に書いたものしか動かない（ジョブ・リスナー・コマンドは `All` に並べ忘れると動かない）。Go にはリフレクションで何でも解決する文化がなく、どこで何が組み立てられるかを型と import で追えるほうが Go らしいため。
 
@@ -135,7 +135,7 @@ Laravel Go はアプリの状態をグローバル変数に置かず、リクエ
 - **組み立てが明示的**: Go はコンパイル時に import と型で依存が決まるので、Laravel Go は `bootstrap.Options()` に並べたものだけを使う。PHP はオートロードとコンテナの自動解決があるので、置けば見つけてくれる
 - **プロセスの寿命**: PHP（FPM）はリクエストごとにアプリを作り直す。Laravel Go は 1 プロセスが長く動くので、`services.New` で作ったものは全リクエストで共有され、ゴルーチン安全である必要がある
 - **設定**: PHP は `config/*.php` に既定値と `env()` を書き、`config:cache` で固める。Laravel Go は環境変数をそのまま型付きで読み、起動時に検査する
-- **雛形の中身の差**: PHP のスターターキットはログイン・登録・2 要素認証・設定画面まで入っている。Laravel Go の雛形はウェルカムページだけで、認証まわりは後の issue で足す
+- **雛形の中身の差**: PHP のスターターキットはログイン・登録・2 要素認証・設定画面まで入っている。Laravel Go の雛形はウェルカムページだけで、認証まわりは [02 章](02-auth.md)で足した
 
 ## 読むファイル
 

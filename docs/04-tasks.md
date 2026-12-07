@@ -282,7 +282,7 @@ func memberRule(r *web.Request) (rule.ExistsRule, error) {
 
 ### 期限の保存
 
-`due_at` は timestamp の列だが、画面では日付だけを扱う。そこで両方とも「その日の 23:59:59（UTC）」で保存している。#2 の「期限切れ」スコープは `due_at < now()` なので、こうしておくと期限の当日中は期限切れにならない。
+`due_at` は timestamp の列だが、画面では日付だけを扱う。そこで両方とも「その日の 23:59:59（UTC）」で保存している。[01 章](01-models.md#スコープよく使う絞り込み)の「期限切れ」スコープは `due_at < now()` なので、こうしておくと期限の当日中は期限切れにならない。
 
 - Go: `due.AddDays(1).In(time.UTC).Add(-time.Second)`（`endOfDay`）
 - PHP: `Carbon::createFromFormat('Y-m-d', ...)->setTime(23, 59, 59)`（`StoreTaskRequest::taskAttributes`）
@@ -421,6 +421,6 @@ cd php && ./vendor/bin/sail artisan test --filter=TaskTest
 
 ## 読むファイル
 
-- Go: [`routes/web.go`](../go/routes/web.go)、[`handlers/tasks/tasks.go`](../go/handlers/tasks/tasks.go)、[`actions/projects.go`](../go/actions/projects.go)、[`tests/feature/tasks_test.go`](../go/tests/feature/tasks_test.go)
+- Go: [`routes/web.go`](../go/routes/web.go)、[`handlers/tasks/tasks.go`](../go/handlers/tasks/tasks.go)、[`actions/tasks.go`](../go/actions/tasks.go)（`UpdateTask`・`TrashTask`）、[`actions/projects.go`](../go/actions/projects.go)、[`tests/feature/tasks_test.go`](../go/tests/feature/tasks_test.go)
 - PHP: [`routes/web.php`](../php/routes/web.php)、[`app/Http/Controllers/TaskController.php`](../php/app/Http/Controllers/TaskController.php)、[`app/Http/Requests/StoreTaskRequest.php`](../php/app/Http/Requests/StoreTaskRequest.php)、[`app/Http/Requests/UpdateTaskRequest.php`](../php/app/Http/Requests/UpdateTaskRequest.php)、[`tests/Feature/TaskTest.php`](../php/tests/Feature/TaskTest.php)
 - Laravel Go のドキュメント（`go.laravel.com` に同梱）: `routing.md#nested-resources`、`requests.md#query-string-input`、`pagination.md`、`validation.md`（`Sometimes`、`filtering-rows`、日付）、`time.md#calendar-dates`
