@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit, index } from '@/routes/projects';
+import { index as tasksIndex } from '@/routes/projects/tasks';
 import type { Project, ProjectMember } from '@/types';
 
 type Props = {
@@ -33,6 +34,9 @@ export default function ProjectShow({ project, members, can }: Props) {
                         )}
                     </div>
                     <div className="flex items-center gap-2">
+                        <Button asChild>
+                            <Link href={tasksIndex(project)}>Tasks</Link>
+                        </Button>
                         {can.update && (
                             <Button variant="outline" asChild>
                                 <Link href={edit(project)}>Edit</Link>

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -82,7 +83,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := model.Detach(r, &project, "members", member.ID); err != nil {
+	if err := actions.RemoveProjectMember(r, &project, &member); err != nil {
 		return web.Fail(err)
 	}
 
