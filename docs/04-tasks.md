@@ -327,21 +327,28 @@ type TaskChanges struct {
 ```
 
 ```go
-values := db.Values{
-	"title":       form.Title,
-	"body":        form.Body,
-	"status":      form.Status,
-	"priority":    form.Priority,
-	"assignee_id": form.AssigneeID,
-}
-if due, ok := form.DueAt.Get(); ok {
-	values["due_at"] = endOfDay(due)
+func (f *TaskChanges) Values() db.Values {
+	values := db.Values{
+		"title":       f.Title,
+		"body":        f.Body,
+		"status":      f.Status,
+		"priority":    f.Priority,
+		"assignee_id": f.AssigneeID,
+	}
+	if due, ok := f.DueAt.Get(); ok {
+		values["due_at"] = endOfDay(due)
+	}
+
+	return values
 }
 
-if err := model.Update(r, &task, values); err != nil {
+// Update
+if err := actions.UpdateTask(r, &task, form.Values()); err != nil {
 	return web.Fail(err)
 }
 ```
+
+（`Values()` と `actions.UpdateTask` は JSON API でも使うため [09 章](09-json-api.md)で切り出した。`actions.UpdateTask` は保存して担当者の通知を出す）
 
 - `validation.Sometimes[T]` は「送られたか（`Present`）」と「値（`Value`）」を持つ。送られなかった項目は規則を全部飛ばす（`validation.md` の `Sometimes`）
 - `Sometimes` のまま `db.Values` に入れると、送られなかった列は UPDATE から外れる。変換が要る `due_at` だけは `Get()` で取り出して自分で入れる
