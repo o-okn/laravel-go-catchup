@@ -10,6 +10,8 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,7 +35,8 @@ class TaskController extends Controller
         ];
 
         $tasks = $project->tasks()
-            ->with('assignee')
+            ->with(['assignee', 'tags' => fn (BelongsToMany $query) => $query->orderBy('name')->orderBy('tags.id')])
+            ->withCount('comments')
             ->when($filters['status'], fn (Builder $query, TaskStatus $status) => $query->where('status', $status))
             ->when($filters['assignee'], fn (Builder $query, int $assignee) => $query->where('assignee_id', $assignee))
             ->when($filters['overdue'], fn (Builder $query) => $query->overdue())
@@ -90,7 +93,13 @@ class TaskController extends Controller
 
         return Inertia::render('tasks/show', [
             'project' => $project,
-            'task' => $task->load(['assignee', 'creator']),
+            'task' => $task->load([
+                'assignee',
+                'creator',
+                'tags' => fn (BelongsToMany $query) => $query->orderBy('name')->orderBy('tags.id'),
+                'comments' => fn (HasMany $query) => $query->with('user')->oldest()->orderBy('id'),
+            ]),
+            'tags' => $project->tags()->orderBy('name')->orderBy('id')->get(),
         ]);
     }
 

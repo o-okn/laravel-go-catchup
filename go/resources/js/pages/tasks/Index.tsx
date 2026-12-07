@@ -86,12 +86,22 @@ export default function Index({ project, tasks, members, filters }: Props) {
                                 href={`${tasksPath}/${task.id}`}
                                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-gray-50"
                             >
-                                <span className="min-w-0 truncate font-medium text-gray-900">{task.title}</span>
+                                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <span className="truncate font-medium text-gray-900">{task.title}</span>
+                                    {task.tags?.map((tag) => (
+                                        <span key={tag.id} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">
+                                            {tag.name}
+                                        </span>
+                                    ))}
+                                </span>
                                 <span className="flex shrink-0 gap-3 text-sm">
                                     <span>{statusLabel(task.status)}</span>
                                     <span>{priorityLabel(task.priority)}</span>
                                     <span>{dueDate(task.due_at) || 'No due date'}</span>
                                     <span>{task.assignee?.name ?? 'Unassigned'}</span>
+                                    <span>
+                                        {task.comments_count ?? 0} {task.comments_count === 1 ? 'comment' : 'comments'}
+                                    </span>
                                 </span>
                             </Link>
                         </li>

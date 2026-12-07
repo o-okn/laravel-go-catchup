@@ -95,6 +95,8 @@ func Index(r *web.Request) *web.Response {
 
 	tasks, err := model.Related[models.Task](&project, "tasks").
 		With("assignee").
+		WithQuery("tags", tagsByName).
+		WithCount("comments").
 		When(filters.Status != "", func(q *model.Builder[models.Task]) *model.Builder[models.Task] {
 			return q.WhereEq("status", filters.Status)
 		}).
@@ -177,7 +179,20 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("tasks/Show", inertia.Props{"project": project, "task": task})
+	if err := model.LoadQuery(r, &task, "tags", tagsByName); err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.LoadQuery(r, &task, "comments", oldestFirst); err != nil {
+		return web.Fail(err)
+	}
+
+	projectTags, err := model.Related[models.Tag](&project, "tags").Scope(tagsByName).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("tasks/Show", inertia.Props{"project": project, "task": task, "tags": projectTags})
 }
 
 func Edit(r *web.Request) *web.Response {
@@ -276,6 +291,14 @@ func memberRule(r *web.Request) (rule.ExistsRule, error) {
 	return rule.Exists("project_user", "user_id").
 		Where("project_id", project).
 		Message("The assignee must be a member of this project."), nil
+}
+
+func tagsByName(q *model.Builder[models.Tag]) *model.Builder[models.Tag] {
+	return q.OrderBy("name").OrderBy("id")
+}
+
+func oldestFirst(q *model.Builder[models.Comment]) *model.Builder[models.Comment] {
+	return q.With("user").OrderBy("created_at").OrderBy("id")
 }
 
 func sortedBy(sort string) func(*model.Builder[models.Task]) *model.Builder[models.Task] {

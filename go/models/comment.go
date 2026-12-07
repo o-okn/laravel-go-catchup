@@ -1,6 +1,11 @@
 package models
 
-import "time"
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/auth"
+)
 
 type Comment struct {
 	ID        int64     `json:"id"`
@@ -12,4 +17,14 @@ type Comment struct {
 
 	Task *Task `json:"task,omitzero" model:"belongs_to"`
 	User *User `json:"user,omitzero" model:"belongs_to"`
+}
+
+func DeleteComment(comment *Comment) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		if comment.UserID != user.ID {
+			return auth.Deny("You can only delete your own comments.")
+		}
+
+		return nil
+	}
 }
