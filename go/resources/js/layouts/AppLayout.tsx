@@ -15,9 +15,14 @@ export default function AppLayout({ title, children }: Props) {
             <Head title={title} />
             <div className="min-h-screen bg-gray-50 text-gray-700">
                 <nav className="flex items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3">
-                    <Link href="/dashboard" className="font-semibold text-gray-900">
-                        {props.name}
-                    </Link>
+                    <div className="flex items-center gap-4">
+                        <Link href="/dashboard" className="font-semibold text-gray-900">
+                            {props.name}
+                        </Link>
+                        <Link href="/projects" className="text-sm hover:text-gray-900">
+                            Projects
+                        </Link>
+                    </div>
                     <div className="flex items-center gap-3 text-sm">
                         <span className="truncate">{user?.name}</span>
                         <Link
