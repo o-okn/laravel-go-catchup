@@ -19,6 +19,12 @@ export default function Show({ project, members, can }: Props) {
                     {project.description && <p className="text-sm whitespace-pre-line">{project.description}</p>}
                 </div>
                 <div className="flex items-center gap-3">
+                    <Link
+                        href={`/projects/${project.id}/tasks`}
+                        className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white"
+                    >
+                        Tasks
+                    </Link>
                     {can.update && (
                         <Link
                             href={`/projects/${project.id}/edit`}

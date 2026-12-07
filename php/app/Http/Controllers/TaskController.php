@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\TaskStatus;
+use App\Http\Requests\StoreTaskRequest;
+use App\Http\Requests\UpdateTaskRequest;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request, Project $project): Response
+    {
+        Gate::authorize('view', $project);
+
+        $filters = [
+            'status' => $request->enum('status', TaskStatus::class),
+            'assignee' => $request->integer('assignee') ?: null,
+            'overdue' => $request->boolean('overdue'),
+            'sort' => in_array($request->query('sort'), ['due_at', 'priority'], true) ? $request->query('sort') : '',
+        ];
+
+        $tasks = $project->tasks()
+            ->with('assignee')
+            ->when($filters['status'], fn (Builder $query, TaskStatus $status) => $query->where('status', $status))
+            ->when($filters['assignee'], fn (Builder $query, int $assignee) => $query->where('assignee_id', $assignee))
+            ->when($filters['overdue'], fn (Builder $query) => $query->overdue())
+            ->tap(fn (Builder $query) => match ($filters['sort']) {
+                'due_at' => $query->orderBy('due_at')->orderBy('id'),
+                'priority' => $query->orderByDesc('priority')->orderBy('id'),
+                default => $query->orderByDesc('id'),
+            })
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('tasks/index', [
+            'project' => $project,
+            'tasks' => $tasks,
+            'members' => $this->membersOf($project),
+            'filters' => $filters,
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create(Project $project): Response
+    {
+        Gate::authorize('view', $project);
+
+        return Inertia::render('tasks/create', [
+            'project' => $project,
+            'members' => $this->membersOf($project),
+        ]);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(StoreTaskRequest $request, Project $project): RedirectResponse
+    {
+        $task = $project->tasks()->create([
+            ...$request->taskAttributes(),
+            'creator_id' => $request->user()->id,
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task created.')]);
+
+        return to_route('projects.tasks.show', [$project, $task]);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Project $project, Task $task): Response
+    {
+        Gate::authorize('view', $project);
+
+        return Inertia::render('tasks/show', [
+            'project' => $project,
+            'task' => $task->load(['assignee', 'creator']),
+        ]);
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Project $project, Task $task): Response
+    {
+        Gate::authorize('view', $project);
+
+        return Inertia::render('tasks/edit', [
+            'project' => $project,
+            'task' => $task,
+            'members' => $this->membersOf($project),
+        ]);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
+    {
+        $task->update($request->taskAttributes());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
+
+        return to_route('projects.tasks.show', [$project, $task]);
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Project $project, Task $task): RedirectResponse
+    {
+        Gate::authorize('view', $project);
+
+        $task->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task deleted.')]);
+
+        return to_route('projects.tasks.index', $project);
+    }
+
+    /**
+     * The project's members, for the assignee choices.
+     *
+     * @return Collection<int, User>
+     */
+    private function membersOf(Project $project): Collection
+    {
+        return $project->members()->orderBy('name')->orderBy('users.id')->get();
+    }
+}

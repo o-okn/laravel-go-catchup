@@ -1,0 +1,40 @@
+import type { User } from '@/types/auth';
+
+export type TaskStatus = 'todo' | 'doing' | 'done';
+
+export type TaskPriority = 1 | 2 | 3;
+
+export type Task = {
+    id: number;
+    project_id: number;
+    title: string;
+    body: string | null;
+    status: TaskStatus;
+    priority: TaskPriority;
+    due_at: string | null;
+    assignee_id: number | null;
+    creator_id: number;
+    created_at: string;
+    updated_at: string;
+    deleted_at: string | null;
+    assignee?: User | null;
+    creator?: User | null;
+};
+
+export type PaginationLink = {
+    url: string | null;
+    label: string;
+    page: number | null;
+    active: boolean;
+};
+
+export type Paginator<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: PaginationLink[];
+};
