@@ -41,9 +41,10 @@ type AssigneeCount struct {
 	Tasks      int    `json:"tasks"`
 }
 
-// aggregateConcurrency caps how many projects are counted at once, so a big
-// install doesn't take every connection in the pool.
-const aggregateConcurrency = 5
+// aggregateConcurrency caps how many projects are counted at once. Each one
+// runs three queries at once, so 3 projects use at most 9 of the pool's 10
+// connections.
+const aggregateConcurrency = 3
 
 func (WeeklyReport) WorkflowName() string {
 	return "reports.weekly"
