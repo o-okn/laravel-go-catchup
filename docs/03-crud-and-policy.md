@@ -173,6 +173,7 @@ func (f *ProjectInput) Rules() validation.Rules {
 
 - `string` / `nullable` にあたる規則は無い。型（`string`、`*string`）がそのまま規則になる。空の入力はミドルウェアが `null` に変えるので、`*string` が `nil` になる
 - 規則は `&f.Name` のようにフィールドのポインターで指すので、フィールド名の打ち間違いはコンパイルエラー
+- メンバー追加の `email` は PHP の `bail` と同じく `rule.Bail` を先頭に置き、形式が違えば `model.Exists` の問い合わせをしない
 - 規則だけで書けない検査（もうメンバーか）は、検証のあとにハンドラーで調べて `web.Invalid("email", "...")` を返す。失敗した検証と同じく、フォームへ戻ってエラーが出る（`validation.md#adding-errors-after-validation`）
 
 ```go

@@ -19,6 +19,7 @@ type NewMember struct {
 func (f *NewMember) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Email,
+			rule.Bail,
 			rule.Required,
 			rule.Email,
 			model.Exists[models.User]("email").Message("No user has that email address."),
