@@ -7,7 +7,10 @@ use App\Notifications\DueTasksReminder;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -127,6 +130,24 @@ test('the reminder email links each task', function () {
         ->not->toContain('&amp;amp;')
         ->toContain('Launch, due 2026-12-24')
         ->toContain(route('projects.tasks.show', [$project, $task]));
+});
+
+test('a reminder whose tasks were all deleted in the queue is not sent', function () {
+    $this->travelTo('2026-12-24 08:00:00');
+    $owner = User::factory()->create();
+    $project = Project::factory()->for($owner, 'owner')->create();
+    dueTask($project, $owner, 60, 'Ship it');
+    Queue::fake();
+
+    $this->artisan('tasks:remind-due')->assertSuccessful();
+
+    $job = Queue::pushed(SendQueuedNotifications::class)->sole();
+    $project->delete();
+
+    // Unserializing restores the tasks from the database, as the worker does.
+    unserialize(serialize($job))->handle(app(ChannelManager::class));
+
+    expect(deliveredEmails())->toBeEmpty();
 });
 
 test('the reminder is scheduled every morning on one server', function () {

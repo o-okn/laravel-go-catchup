@@ -41,6 +41,14 @@ class DueTasksReminder extends Notification implements ShouldQueue
     }
 
     /**
+     * Skip the email when every task was deleted while the job waited in the queue.
+     */
+    public function shouldSend(User $notifiable, string $channel): bool
+    {
+        return $this->tasks->isNotEmpty();
+    }
+
+    /**
      * Get the mail representation of the notification.
      */
     public function toMail(User $notifiable): MailMessage

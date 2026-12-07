@@ -215,6 +215,7 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 - Go の `mail.Queue` は描画済みのメールを積むので、積んだ時点の内容で届く。ドキュメントにも「送る時点のデータで書きたいなら、自分のジョブで読み直して `Send` する」とある（06 章の作り）
 - 毎朝のまとめは「その朝の時点の一覧」で十分なので、Go は組み込みの `Queue` で済ませた。PHP は 06 章とそろえて Notification にした（[06 章](06-events-queues-mail.md#php-は-notificationgo-は-mailable-にした理由)）
 - どちらも、積んでから送るまでの間に完了・ゴミ箱になったタスクを除く処理は入れていない。リマインドはその朝の一覧であり、数分の差は気にしないことにした
+- ただし PHP は、その間にプロジェクトごと削除されるとタスクが読み直せず、空の一覧のメールになりうる。コレクションの読み直しは見つからない行を黙って落とすだけで、`#[DeleteWhenMissingModels]` は効かない。そこで `shouldSend()` で `$this->tasks->isNotEmpty()` を確かめて送らないようにした。Go は描画済みのメールを積むので起きない
 
 ### 本番での動かし方
 
@@ -246,6 +247,7 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 - 担当者ごとに 1 通（`assertSentTimes(DueTasksReminder::class, 2)`）で、別プロジェクトのタスクも同じ 1 通に入る
 - 23:59:59 が期限のタスクを、前日の朝は対象外 → `travel(1)->day()` で当日の朝に対象 → 翌日の朝はもう対象外
 - フェイクなし（`sync` + `array` メーラー）で動かし、件名・タスクの URL・エスケープ（`R&D's` が二重にならない）を見る
+- `Queue::fake()` で取ったジョブを `unserialize(serialize($job))` して、プロジェクトを消してから `handle()` すると送られない（空の一覧を送らない）
 - スケジュール自体は `app(Schedule::class)->events()` から取り出して `expression` が `0 8 * * *`、`onOneServer` が true かを見る
 
 ### Laravel Go
