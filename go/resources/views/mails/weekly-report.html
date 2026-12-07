@@ -1,0 +1,27 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Weekly report: {{.ProjectName}}</h1>
+<p>From {{.Since.Format "2006-01-02 15:04"}} to {{.Until.Format "2006-01-02 15:04"}} (UTC).</p>
+
+<ul>
+    <li>Completed this week: {{.Completed}}</li>
+    <li>Overdue now: {{.Overdue}}</li>
+</ul>
+
+<h2>Open tasks by assignee</h2>
+{{if .Open}}
+<ul>
+{{range .Open}}
+    <li>{{if .Name}}{{.Name}}{{else}}Unassigned{{end}}: {{.Tasks}}</li>
+{{end}}
+</ul>
+{{else}}
+<p>No open tasks.</p>
+{{end}}
+
+{{template "mail::button" (dict
+    "Label" "Open the project"
+    "URL" (route "projects.show" "project" .ProjectID)
+)}}
+{{end}}
