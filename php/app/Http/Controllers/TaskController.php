@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\TaskStatus;
+use App\Events\TaskAssigned;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Project;
@@ -79,6 +80,8 @@ class TaskController extends Controller
             'creator_id' => $request->user()->id,
         ]);
 
+        TaskAssigned::dispatchIf($task->assignee_id !== null, $task);
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task created.')]);
 
         return to_route('projects.tasks.show', [$project, $task]);
@@ -123,6 +126,8 @@ class TaskController extends Controller
     public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
     {
         $task->update($request->taskAttributes());
+
+        TaskAssigned::dispatchIf($task->wasChanged('assignee_id') && $task->assignee_id !== null, $task);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
 

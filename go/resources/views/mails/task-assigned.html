@@ -1,0 +1,15 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>You were assigned a task</h1>
+<p>Hi {{.Task.Assignee.Name}}, you are now the assignee of this task in {{.Task.Project.Name}}.</p>
+
+{{template "mail::panel" (render "task" .)}}
+
+{{template "mail::button" (dict
+    "Label" "Open the task"
+    "URL" (route "projects.tasks.show" "project" .Task.ProjectID "task" .Task.ID)
+)}}
+{{end}}
+
+{{define "task"}}<strong>{{.Task.Title}}</strong>{{with .Task.DueAt}}<br>Due {{.Format "2006-01-02"}}{{end}}{{end}}
