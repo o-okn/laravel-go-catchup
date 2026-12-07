@@ -1,17 +1,23 @@
-import { Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 
+import InputError from '../../components/InputError';
 import { dueDate, priorityLabel, statusLabel, statuses } from '../../components/TaskLabels';
+import TextField from '../../components/TextField';
 import AppLayout from '../../layouts/AppLayout';
-import type { Project, Task } from '../../types/global';
+import type { Project, Tag, Task } from '../../types/global';
 
 interface Props {
     project: Project;
     task: Task;
+    tags: Tag[];
 }
 
-export default function Show({ project, task }: Props) {
+export default function Show({ project, task, tags }: Props) {
+    const user = usePage().props.auth.user;
     const tasksPath = `/projects/${project.id}/tasks`;
     const taskPath = `${tasksPath}/${task.id}`;
+    const taskTagIds = new Set((task.tags ?? []).map((tag) => tag.id));
+    const comments = task.comments ?? [];
 
     return (
         <AppLayout title={task.title}>
@@ -80,6 +86,139 @@ export default function Show({ project, task }: Props) {
                 <dt className="font-medium text-gray-900">Created by</dt>
                 <dd>{task.creator?.name}</dd>
             </dl>
+
+            <section className="grid gap-3">
+                <h2 className="font-semibold text-gray-900">Tags</h2>
+                {tags.length === 0 ? (
+                    <p className="text-sm">This project has no tags yet.</p>
+                ) : (
+                    <Form
+                        key={[...taskTagIds].join(',')}
+                        action={`${taskPath}/tags`}
+                        method="put"
+                        options={{ preserveScroll: true }}
+                        className="flex flex-wrap items-center gap-3"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                {tags.map((tag) => (
+                                    <label key={tag.id} className="flex items-center gap-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            name="tag_ids[]"
+                                            value={tag.id}
+                                            defaultChecked={taskTagIds.has(tag.id)}
+                                        />
+                                        {tag.name}
+                                    </label>
+                                ))}
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    Save tags
+                                </button>
+                                <InputError
+                                    message={Object.entries(errors).find(([field]) => field.startsWith('tag_ids'))?.[1]}
+                                />
+                            </>
+                        )}
+                    </Form>
+                )}
+                <Form
+                    action={`/projects/${project.id}/tags`}
+                    method="post"
+                    resetOnSuccess
+                    options={{ preserveScroll: true }}
+                    className="flex flex-wrap items-start gap-3"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="min-w-0 grow">
+                                <TextField label="New tag" name="name" maxLength={50} required error={errors.name} />
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="mt-6 rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+                            >
+                                Create tag
+                            </button>
+                        </>
+                    )}
+                </Form>
+            </section>
+
+            <section className="grid gap-3">
+                <h2 className="font-semibold text-gray-900">Comments</h2>
+                {comments.length === 0 ? (
+                    <p className="text-sm">No comments yet.</p>
+                ) : (
+                    <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+                        {comments.map((comment) => (
+                            <li key={comment.id} className="grid gap-1 px-4 py-3">
+                                <div className="flex items-center justify-between gap-4 text-sm">
+                                    <span className="font-medium text-gray-900">{comment.user?.name}</span>
+                                    <span className="flex items-center gap-3">
+                                        <time dateTime={comment.created_at}>
+                                            {new Date(comment.created_at).toLocaleString()}
+                                        </time>
+                                        {comment.user_id === user?.id && (
+                                            <Link
+                                                href={`${taskPath}/comments/${comment.id}`}
+                                                method="delete"
+                                                as="button"
+                                                preserveScroll
+                                                onBefore={() => confirm('Delete this comment?')}
+                                                className="text-red-700 underline underline-offset-4"
+                                            >
+                                                Delete
+                                            </Link>
+                                        )}
+                                    </span>
+                                </div>
+                                <p className="text-sm whitespace-pre-line">{comment.body}</p>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <Form
+                    action={`${taskPath}/comments`}
+                    method="post"
+                    resetOnSuccess
+                    options={{ preserveScroll: true }}
+                    className="grid gap-3"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <label htmlFor="body" className="text-sm font-medium text-gray-900">
+                                    Add a comment
+                                </label>
+                                <textarea
+                                    id="body"
+                                    name="body"
+                                    rows={3}
+                                    maxLength={5000}
+                                    required
+                                    className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+                                />
+                                <InputError message={errors.body} />
+                            </div>
+                            <div>
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="rounded-md bg-gray-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+                                >
+                                    Comment
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </section>
         </AppLayout>
     );
 }

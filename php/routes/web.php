@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskTagController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -15,6 +18,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->only(['store', 'destroy'])
         ->scoped();
     Route::resource('projects.tasks', TaskController::class)->scoped();
+    Route::resource('projects.tags', TagController::class)
+        ->only(['store'])
+        ->scoped();
+    Route::resource('projects.tasks.comments', CommentController::class)
+        ->only(['store', 'destroy'])
+        ->scoped();
+    Route::scopeBindings()->group(function () {
+        Route::singleton('projects.tasks.tags', TaskTagController::class)->only(['update']);
+    });
 });
 
 require __DIR__.'/settings.php';
