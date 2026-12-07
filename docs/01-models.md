@@ -129,7 +129,7 @@ type Task struct {
 }
 ```
 
-モデルはただの構造体で、基底の型を埋め込まない。列ごとにフィールドを書き、NULL になりうる列はポインタにする。テーブル名・列名は型名・フィールド名のスネークケースから決まる。
+モデルはただの構造体で、基底の型を埋め込まない。列ごとにフィールドを書き、NULL になりうる列はポインタにする。テーブル名は型名をスネークケースにして複数形にしたもの（`Task` → `tasks`）、列名はフィールド名のスネークケース（`AssigneeID` → `assignee_id`）になる。
 
 ### 違いと理由
 
@@ -516,8 +516,8 @@ client.Create(factories.Task.State(factories.Trashed)) // 自前の状態
 cd go && go run . migrate:fresh && go run . db:seed
 go test ./tests/feature -run 'Seeders|Task|Project|Tag' -v
 
-# PHP: tinker で読む
-cd php && ./vendor/bin/sail artisan migrate:fresh --seed
+# PHP: tinker で読む（リポジトリのルートから）
+cd ../php && ./vendor/bin/sail artisan migrate:fresh --seed
 ./vendor/bin/sail artisan tinker --execute 'dump(App\Models\Task::overdue()->count());'
 ```
 

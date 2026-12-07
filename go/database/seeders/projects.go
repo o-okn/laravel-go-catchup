@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 	"go.laravel.com/model"
@@ -15,6 +16,10 @@ import (
 // projects gives the test user two projects, each with three more members,
 // tags, and tasks in every status, some overdue and some unassigned.
 func projects(ctx context.Context) error {
+	if err := laravel.CallSeeder(ctx, "database"); err != nil {
+		return err
+	}
+
 	owner, err := model.Query[models.User]().WhereEq("email", "test@example.com").First(ctx)
 	if err != nil {
 		return err
