@@ -192,6 +192,10 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if err := model.LoadQuery(r, &task, "attachments", oldestUploadsFirst); err != nil {
+		return web.Fail(err)
+	}
+
 	projectTags, err := model.Related[models.Tag](&project, "tags").Scope(tagsByName).Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -329,6 +333,10 @@ func tagsByName(q *model.Builder[models.Tag]) *model.Builder[models.Tag] {
 }
 
 func oldestFirst(q *model.Builder[models.Comment]) *model.Builder[models.Comment] {
+	return q.With("user").OrderBy("created_at").OrderBy("id")
+}
+
+func oldestUploadsFirst(q *model.Builder[models.Attachment]) *model.Builder[models.Attachment] {
 	return q.With("user").OrderBy("created_at").OrderBy("id")
 }
 

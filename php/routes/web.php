@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
@@ -23,6 +24,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->scoped();
     Route::resource('projects.tasks.comments', CommentController::class)
         ->only(['store', 'destroy'])
+        ->scoped();
+    Route::resource('projects.tasks.attachments', AttachmentController::class)
+        ->only(['store', 'show'])
         ->scoped();
     Route::scopeBindings()->group(function () {
         Route::singleton('projects.tasks.tags', TaskTagController::class)->only(['update']);

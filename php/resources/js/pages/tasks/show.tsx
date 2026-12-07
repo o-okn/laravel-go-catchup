@@ -1,4 +1,5 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
+import AttachmentController from '@/actions/App/Http/Controllers/AttachmentController';
 import CommentController from '@/actions/App/Http/Controllers/CommentController';
 import TagController from '@/actions/App/Http/Controllers/TagController';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
@@ -28,6 +29,7 @@ export default function TaskShow({ project, task, tags }: Props) {
     const { auth } = usePage().props;
     const taskTagIds = new Set((task.tags ?? []).map((tag) => tag.id));
     const comments = task.comments ?? [];
+    const attachments = task.attachments ?? [];
 
     return (
         <>
@@ -218,6 +220,77 @@ export default function TaskShow({ project, task, tags }: Props) {
                 </section>
 
                 <section className="grid max-w-xl gap-3">
+                    <h2 className="font-semibold">Attachments</h2>
+                    {attachments.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            No files attached yet.
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border">
+                            {attachments.map((attachment) => (
+                                <li
+                                    key={attachment.id}
+                                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm"
+                                >
+                                    <a
+                                        href={
+                                            AttachmentController.show({
+                                                project,
+                                                task,
+                                                attachment,
+                                            }).url
+                                        }
+                                        className="min-w-0 font-medium break-all underline underline-offset-4"
+                                    >
+                                        {attachment.name}
+                                    </a>
+                                    <span className="text-muted-foreground">
+                                        {fileSize(attachment.size)} ·{' '}
+                                        {attachment.user?.name ??
+                                            'Deleted user'}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <Form
+                        {...AttachmentController.store.form({ project, task })}
+                        options={{ preserveScroll: true }}
+                        resetOnSuccess
+                        className="grid gap-2"
+                    >
+                        {({ errors, processing, progress }) => (
+                            <>
+                                <Label htmlFor="file">Attach a file</Label>
+                                <Input
+                                    id="file"
+                                    name="file"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                                    required
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Images or PDF, up to 10 MB.
+                                </p>
+                                <InputError message={errors.file} />
+                                <div className="flex items-center gap-3">
+                                    <Button disabled={processing}>
+                                        Upload
+                                    </Button>
+                                    {progress && (
+                                        <progress
+                                            value={progress.percentage}
+                                            max={100}
+                                            className="w-32"
+                                        />
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </section>
+
+                <section className="grid max-w-xl gap-3">
                     <h2 className="font-semibold">Comments</h2>
                     {comments.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
@@ -312,6 +385,18 @@ export default function TaskShow({ project, task, tags }: Props) {
             </div>
         </>
     );
+}
+
+function fileSize(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(0)} KB`;
+    }
+
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
 TaskShow.layout = {

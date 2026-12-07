@@ -42,6 +42,7 @@ export interface Task {
     creator?: User | null;
     tags?: Tag[];
     comments?: Comment[];
+    attachments?: Attachment[];
     comments_count?: number;
 }
 
@@ -58,6 +59,18 @@ export interface Comment {
     task_id: number;
     user_id: number;
     body: string;
+    created_at: string;
+    updated_at: string;
+    user?: User | null;
+}
+
+export interface Attachment {
+    id: number;
+    task_id: number;
+    user_id: number | null;
+    name: string;
+    mime_type: string;
+    size: number;
     created_at: string;
     updated_at: string;
     user?: User | null;
