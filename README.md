@@ -44,8 +44,8 @@ docs/   機能ごとの見比べノート（PHP ではこう、Go ではこう�
 
 | アプリ | URL | DB（ホスト側のポート） | Redis | その他 |
 | --- | --- | --- | --- | --- |
-| Go（`go/`） | http://127.0.0.1:8000 | 5433 | 6380 | |
-| PHP（`php/`） | http://localhost:8080 | 5432 | 6379 | Mailpit http://localhost:8025、Vite 5173 |
+| Go（`go/`） | http://127.0.0.1:8000 | 5433 | 6380 | Reverb 8090 |
+| PHP（`php/`） | http://localhost:8080 | 5432 | 6379 | Reverb 8091、Mailpit http://localhost:8025、Vite 5173 |
 
 > 8000 番を別のアプリが使っているときは、`go/.env` に `SERVER_PORT=8010` のように書けば Go のアプリはそのポートで起動する（`.env` はコミットしない）。
 
@@ -59,6 +59,7 @@ docker compose up -d --wait    # postgres（5433）と redis（6380）
 go run . migrate               # laravel CLI があれば `laravel migrate` でもよい
 npm install
 laravel dev                    # サーバー・キューワーカー・Vite をまとめて起動（`npm run dev` でも同じ）
+laravel reverb:start           # 別のターミナルで。リアルタイム更新の WebSocket サーバー（8090）
 ```
 
 http://127.0.0.1:8000 を開く。止めるときは `laravel dev` を Ctrl+C、DB は `docker compose down`（データは volume に残る。消すなら `docker compose down -v`）。
@@ -90,7 +91,10 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/var/www/html -w /var/www/htm
 ./vendor/bin/sail artisan migrate
 ./vendor/bin/sail npm install
 ./vendor/bin/sail npm run build         # 開発中は `./vendor/bin/sail npm run dev`
+./vendor/bin/sail artisan queue:work    # 通知メールやリアルタイム更新はキューを通る
 ```
+
+Reverb（リアルタイム更新の WebSocket サーバー）は `compose.yaml` の `reverb` サービスとして `sail up` で一緒に起動する。
 
 http://localhost:8080 を開く。止めるときは `./vendor/bin/sail down`（データは volume に残る。消すなら `./vendor/bin/sail down -v`）。
 
