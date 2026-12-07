@@ -54,7 +54,7 @@ class TaskAssigned extends Notification implements ShouldQueue
             ->subject(__('You were assigned: :title', ['title' => $this->task->title]))
             ->greeting(__('Hi :name,', ['name' => $notifiable->name]))
             ->line(__('You are now the assignee of this task in :project.', ['project' => $this->task->project->name]))
-            ->line('**'.e($this->task->title).'**');
+            ->line('**'.$this->task->title.'**');
 
         if ($this->task->due_at !== null) {
             $message->line(__('Due :date', ['date' => $this->task->due_at->format('Y-m-d')]));

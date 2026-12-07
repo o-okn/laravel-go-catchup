@@ -115,19 +115,23 @@ test('the notification emails the assignee a link to the task', function () {
 
     // Without fakes, phpunit.xml runs the queue synchronously and keeps mail in the array mailer.
     $this->actingAs($owner)->post(route('projects.tasks.store', $project), [
-        'title' => 'Ship it',
+        'title' => 'Ship R&D\'s fix',
         'priority' => '2',
         'due_at' => '2026-12-24',
         'assignee_id' => $member->id,
     ])->assertRedirect();
 
-    $task = Task::where('title', 'Ship it')->sole();
+    $task = Task::where('title', 'Ship R&D\'s fix')->sole();
     $email = deliveredEmails()->sole();
-    $body = $email->toString();
+    $body = quoted_printable_decode($email->toString());
 
     expect($email->getEnvelope()->getRecipients())->toHaveCount(1)
         ->and($email->getEnvelope()->getRecipients()[0]->getAddress())->toBe($member->email)
-        ->and($body)->toContain('Subject: You were assigned: Ship it')
+        ->and($body)->toContain('Subject: You were assigned: Ship R&D\'s fix')
+        ->toContain('**Ship R&D\'s fix**')
+        ->toContain('Ship R&amp;D\'s fix</strong>')
+        ->not->toContain('&amp;amp;')
+        ->not->toContain('&#039;')
         ->toContain('Launch')
         ->toContain('Due 2026-12-24')
         ->toContain(route('projects.tasks.show', [$project, $task]));
