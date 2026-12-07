@@ -342,7 +342,7 @@ Go の `ActingAs` はセッションを通さずにユーザーを渡すので�
 
 ```sh
 # Go（go/ で docker compose up -d --wait してから）
-cd go && go test ./tests/feature -run 'Login|LogIn|LogOut|Regist|Dashboard|Verif'
+cd go && go test ./tests/feature -run 'Login|LogIn|LogOut|Remember|Regist|Dashboard|Verif'
 
 # PHP
 cd php && ./vendor/bin/sail artisan test --filter='Auth|Dashboard'

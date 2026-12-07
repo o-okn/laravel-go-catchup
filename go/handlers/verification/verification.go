@@ -37,7 +37,11 @@ func Resend(r *web.Request) *web.Response {
 
 func Verify(r *web.Request) *web.Response {
 	_, err := auth.VerifyEmail[models.User](r)
+	user := models.CurrentUser(r)
 	switch {
+	case err != nil && user != nil && user.EmailVerifiedAt != nil:
+		// An old link opened after verifying needs no "request a new one" message.
+		return auth.RedirectIntendedRoute("dashboard")
 	case errors.Is(err, urls.ErrExpired), errors.Is(err, urls.ErrInvalidSignature),
 		errors.Is(err, auth.ErrInvalidVerificationLink):
 		inertia.Flash(r, "status", "That verification link has expired or is invalid. Please request a new one.")

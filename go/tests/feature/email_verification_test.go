@@ -100,3 +100,21 @@ func verificationLink(t *testing.T, emails *mailtest.Fake) string {
 
 	return link.RequestURI()
 }
+
+func TestAVerifiedUserOpeningAnExpiredLinkGoesToTheDashboardWithoutAnError(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	user := client.Create(factories.User.State(factories.Unverified))
+
+	client.ActingAs(&user).Post("/email/verification-notification", nil)
+	link := verificationLink(t, emails)
+	client.ActingAs(&user).Get(link).AssertRedirect("/dashboard")
+
+	client.Travel(61 * time.Minute)
+
+	verified, err := model.Find[models.User](client.Context(), user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&verified).Get(link).AssertRedirect("/dashboard").AssertFlashMissing("status")
+}
