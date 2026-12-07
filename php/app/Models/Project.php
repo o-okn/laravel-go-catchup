@@ -26,6 +26,19 @@ class Project extends Model
     use HasFactory;
 
     /**
+     * The database cascades the project's tasks and attachment rows, but not
+     * the stored files, so delete the attachments (trashed tasks' too) here.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Project $project) {
+            Attachment::whereIn('task_id', $project->tasks()->withTrashed()->select('id'))
+                ->get()
+                ->each->delete();
+        });
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function owner(): BelongsTo

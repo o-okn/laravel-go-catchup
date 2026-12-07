@@ -47,6 +47,17 @@ class Task extends Model
     ];
 
     /**
+     * Trashing keeps the attachments so a restore brings them back; only a
+     * permanent delete removes them, one by one so each file goes too.
+     */
+    protected static function booted(): void
+    {
+        static::forceDeleting(function (Task $task) {
+            $task->attachments()->get()->each->delete();
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -90,6 +101,14 @@ class Task extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
     }
 
     /**

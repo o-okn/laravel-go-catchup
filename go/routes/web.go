@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/attachments"
 	"app/handlers/comments"
 	"app/handlers/dashboard"
 	"app/handlers/projectmembers"
@@ -73,6 +74,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Prefix("/projects/{project}/tasks/{task}").Name("projects.tasks.").Resource("comments", routing.Resource{
 			Store:   comments.Store,
 			Destroy: comments.Destroy,
+		})
+		route.Prefix("/projects/{project}/tasks/{task}").Name("projects.tasks.").Resource("attachments", routing.Resource{
+			Store: attachments.Store,
+			Show:  attachments.Show,
 		})
 		route.Prefix("/projects/{project}/tasks/{task}").Name("projects.tasks.").Singleton("tags", routing.Singleton{
 			Update: tasktags.Update,

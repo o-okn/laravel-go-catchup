@@ -36,11 +36,12 @@ type Task struct {
 	UpdatedAt  time.Time  `json:"updated_at"`
 	DeletedAt  *time.Time `json:"deleted_at"`
 
-	Project  *Project  `json:"project,omitzero" model:"belongs_to"`
-	Assignee *User     `json:"assignee,omitzero" model:"belongs_to"`
-	Creator  *User     `json:"creator,omitzero" model:"belongs_to"`
-	Comments []Comment `json:"comments,omitzero" model:"has_many"`
-	Tags     []Tag     `json:"tags,omitzero" model:"belongs_to_many"`
+	Project     *Project     `json:"project,omitzero" model:"belongs_to"`
+	Assignee    *User        `json:"assignee,omitzero" model:"belongs_to"`
+	Creator     *User        `json:"creator,omitzero" model:"belongs_to"`
+	Comments    []Comment    `json:"comments,omitzero" model:"has_many"`
+	Attachments []Attachment `json:"attachments,omitzero" model:"has_many"`
+	Tags        []Tag        `json:"tags,omitzero" model:"belongs_to_many"`
 
 	CommentsCount *int `json:"comments_count,omitzero" model:"count"`
 }
