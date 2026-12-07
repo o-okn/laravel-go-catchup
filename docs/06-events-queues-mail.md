@@ -243,6 +243,11 @@ Eloquent の Observer（`TaskObserver::updated` で `wasChanged('assignee_id')` 
 
 代わりに、担当者を変える経路を増やしたときは、そこでもイベントを発行する必要がある（今は作成と更新の 2 か所）。
 
+### キューに積めなかったとき
+
+- Go はタスクの保存後に `event.Dispatch` の失敗を `laravel.Report` で報告し、リクエストは成功させている（メールが行かないだけ）
+- PHP は標準の書き方のまま（`dispatchIf` を包んでいない）なので、Redis が落ちていて `notify()` がジョブを積めないと、タスクは保存済みのまま 500 になる。合わせたいなら `rescue(fn () => TaskAssigned::dispatchIf(...), report: true)` で包む
+
 ### PHP は Notification、Go は Mailable にした理由
 
 - PHP は issue の指定どおり `make:notification`。Laravel では「ユーザーへの短い知らせ」は Notification にするのが標準で、`shouldSend` で送る直前に止められる
