@@ -12,31 +12,34 @@
 ```
 go/     Laravel Go のアプリ（laravel new --go の雛形から）
 php/    Laravel 13 のアプリ（React スターターキット + Sail）
-docs/   機能ごとの見比べノート（PHP ではこう、Go ではこう、違いとその理由）
+docs/   機能ごとの見比べノート（PHP ではこう、Go ではこう、違いとその理由）。入口は docs/README.md
 ```
 
 ## 題材: チームのタスク管理
 
-| 機能 | 主に学ぶこと |
-| --- | --- |
-| ユーザー登録・ログイン | 認証、セッション、ミドルウェア |
-| プロジェクトとメンバー | リレーション（多対多・中間テーブル）、Policy による認可 |
-| タスク（担当者・期限・ステータス） | バリデーション、ルートモデルバインディング、絞り込み、ページネーション |
-| コメントとタグ | Eager Loading と N+1、多対多 |
-| 担当者への通知 | イベントとリスナー、キュー、メール |
-| 期限が近いタスクのリマインド | スケジューラ、コンソールコマンド |
-| 添付ファイル | ストレージ、アップロードのバリデーション |
-| JSON API | API Resource、トークン認証 |
-| リアルタイム更新 | ブロードキャスト（Reverb） |
-| 週次レポート | Laravel Go の Workflow と、PHP のジョブチェーン・バッチの比較 |
+| 機能 | 主に学ぶこと | docs |
+| --- | --- | --- |
+| （雛形） | ディレクトリの対応、リクエストの流れ | [00](docs/00-overview.md) |
+| データモデル | マイグレーション、モデル、リレーション（多対多・中間テーブル）、enum、ソフトデリート、ファクトリー | [01](docs/01-models.md) |
+| ユーザー登録・ログイン | 認証、セッション、ミドルウェア | [02](docs/02-auth.md) |
+| プロジェクトとメンバー | resource ルート、バリデーション、Policy による認可 | [03](docs/03-crud-and-policy.md) |
+| タスク（担当者・期限・ステータス） | 入れ子のルート、ルートモデルバインディング、絞り込み、ページネーション、部分更新 | [04](docs/04-tasks.md) |
+| コメントとタグ | Eager Loading と N+1、多対多 | [05](docs/05-relations-and-n-plus-1.md) |
+| 担当者への通知 | イベントとリスナー、キュー、メール | [06](docs/06-events-queues-mail.md) |
+| 期限が近いタスクのリマインド | スケジューラ、コンソールコマンド | [07](docs/07-scheduler-and-commands.md) |
+| 添付ファイル | ストレージ、アップロードのバリデーション | [08](docs/08-storage.md) |
+| JSON API | API Resource、トークン認証 | [09](docs/09-json-api.md) |
+| リアルタイム更新 | ブロードキャスト（Reverb） | [10](docs/10-broadcasting.md) |
+| 週次レポート | Laravel Go の Workflow と、PHP のジョブチェーン・バッチの比較 | [11](docs/11-workflows-vs-batches.md) |
 
-進め方は GitHub の issue を参照。
+上の機能はすべて両方に実装してある。進め方は GitHub の issue を参照。
 
 ## 読み方
 
-1. [docs/](docs/) の章を順に読む。各章から両方のコードへリンクしている
-2. 気になったところは `go/` と `php/` の同じ機能のファイルを並べて読む
-3. テストを読むと、その機能が何をするかが一番早く分かる
+1. [docs/README.md](docs/README.md)（目次と読む順番）から、章を順に読む。各章から両方のコードへリンクしている
+2. 章をまたいだ設計の違いは [docs/differences.md](docs/differences.md)、書くときの引き表は [docs/cheatsheet.md](docs/cheatsheet.md)（PHP ↔ Go のディレクトリ・コマンド・API）
+3. 気になったところは `go/` と `php/` の同じ機能のファイルを並べて読む
+4. テストを読むと、その機能が何をするかが一番早く分かる
 
 ## 動かし方
 
@@ -104,7 +107,9 @@ http://localhost:8080 を開く。止めるときは `./vendor/bin/sail down`（
 cd php
 ./vendor/bin/sail artisan test           # Pest
 ./vendor/bin/sail bin pint --test        # コードスタイル（直すなら --test を外す）
+./vendor/bin/sail composer types:check   # Larastan（PHPStan、level 7）
 ./vendor/bin/sail npm run types:check
+./vendor/bin/sail npm run check          # フロントの lint / format
 ```
 
 `npm run build` の途中で `php artisan wayfinder:generate` が呼ばれるので、PHP 側の npm は Mac で直接ではなく `./vendor/bin/sail npm ...` で動かす。

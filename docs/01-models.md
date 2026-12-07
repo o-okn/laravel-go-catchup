@@ -9,7 +9,7 @@
 | `users` | 雛形のまま | |
 | `projects` | `name`、`description`、`owner_id` | オーナー（`users`）に属する |
 | `project_user` | `project_id`、`user_id`、`role`（owner / member）、タイムスタンプ | プロジェクトとユーザーの多対多。役割は中間テーブルに持つ |
-| `tasks` | `project_id`、`title`、`body`、`status`（todo / doing / done）、`priority`（1〜3）、`due_at`、`assignee_id`（null 可）、`creator_id`、`deleted_at` | プロジェクトに属する。担当者・作成者は `users`。ソフトデリート |
+| `tasks` | `project_id`、`title`、`body`、`status`（todo / doing / done）、`priority`（1〜3）、`due_at`、`assignee_id`（null 可）、`creator_id`、`deleted_at`（`completed_at` は [11 章](11-workflows-vs-batches.md#完了した日時を持たせたcompleted_at)で足した） | プロジェクトに属する。担当者・作成者は `users`。ソフトデリート |
 | `comments` | `task_id`、`user_id`、`body` | タスクとユーザーに属する |
 | `tags` | `project_id`、`name`（プロジェクト内で一意） | タグはプロジェクトごと |
 | `tag_task` | `tag_id`、`task_id` | タグとタスクの多対多 |
@@ -135,7 +135,7 @@ type Task struct {
 
 - **列の宣言**: PHP は列を書かず実行時に配列で持つ。Go は列をフィールドとして型付きで書く。存在しない列名をクエリに書くと、Go はクエリを組み立てた時点で panic して正しい列名を一覧する
 - **DB の既定値**: Go は `db:",default"` を付けたフィールドがゼロ値なら INSERT から外し、DB が入れた値を読み戻す。Eloquent は INSERT 後に読み戻さないので、`create()` した直後の `$task->status` は `null` になる。そのため `$attributes` に同じ既定値を書いておくのが Laravel の普通のやり方（DB と二重に持つことになる）
-- **一括代入の保護**: PHP は `#[Fillable]` で守る。Go はリクエストを専用のフォーム構造体に受けてから必要なフィールドだけモデルへ写す方針なので、モデル側に仕組みがない（#4・#5 のバリデーションで扱う）
+- **一括代入の保護**: PHP は `#[Fillable]` で守る。Go はリクエストを専用のフォーム構造体に受けてから必要なフィールドだけモデルへ写す方針なので、モデル側に仕組みがない（[03 章](03-crud-and-policy.md#form-request--型付きバリデーション)・[04 章](04-tasks.md#作成更新のバリデーション)のバリデーションで扱う）
 - **NULL 可の列**: PHP は `string|null` を docblock に書くだけ。Go は `*string` / `*time.Time` で型に出る
 
 ## enum（ステータス・優先度・役割）
@@ -285,7 +285,7 @@ $tasks = Task::with('assignee')->get(); // 2 クエリで済む（Eager Loading�
 
 `$task->project` はプロパティに見えるが、未読み込みならその場でクエリを投げる。書くのは楽だが、ループの中で読むと気づかないうちに N+1 になる。[`TaskTest.php`](../php/tests/Feature/Models/TaskTest.php) の最初のテストで、`$found->project` を読んだだけでクエリが 1 本走ることを確かめている。
 
-Laravel には `Model::preventLazyLoading()` で遅延読み込みを例外にする設定もあるが、既定では無効。このリポジトリの PHP 側も既定のままにしている。
+Laravel には `Model::preventLazyLoading()` で遅延読み込みを例外にする設定もあるが、既定では無効。このリポジトリの PHP 側は [05 章](05-relations-and-n-plus-1.md#laravelphp-読み忘れても裏でクエリが走る)で、本番以外では有効にした（2 件以上を返したクエリのモデルだけが対象なので、上の `Task::find($id)->project` は今も通る）。
 
 ### Laravel Go ではこう
 

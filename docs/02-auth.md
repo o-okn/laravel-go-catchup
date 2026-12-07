@@ -48,7 +48,7 @@ m.Web.Append(auth.Session[models.User]{})
 
 ### Laravel（PHP）: React スターターキット（Fortify）
 
-スターターキットは認証をほぼ全部入れてくる。この issue で足したのはテストだけ。
+スターターキットは認証をほぼ全部入れてくる。この章で足したのはテストだけ。
 
 | 何 | どこ |
 | --- | --- |
@@ -73,7 +73,7 @@ m.Web.Append(auth.Session[models.User]{})
 | `User` モデル（`Password`・`RememberToken` は `json:"-"`）、`users` テーブル、`models.CurrentUser` | あった |
 | `auth.Session[models.User]{}` を `web` グループに入れる | あった |
 | `factories.User`（パスワードは `password`）と `factories.Unverified` 状態 | あった |
-| ルート・ハンドラー・React のページ・`auth.user` の共有 | **無い。この issue で足した** |
+| ルート・ハンドラー・React のページ・`auth.user` の共有 | **無い。この章で足した** |
 
 足したもの:
 
@@ -294,7 +294,7 @@ func CurrentUser(ctx context.Context) *User {
 ```
 
 ```go
-// Go: bootstrap/app.go（この issue で auth.user を足した）
+// Go: bootstrap/app.go（この章で auth.user を足した）
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
 		"name":      config.From(r).App.Name,
