@@ -222,14 +222,20 @@ func (w WeeklyReport) Handle(run *workflow.Run) (int, error) {
 		return 0, err
 	}
 
+	var failed []error
 	for _, report := range reports {
 		name := fmt.Sprintf("send report for project %d", report.ProjectID)
-		if err := run.Do(name, sendReport(report)); err != nil {
+		err := run.Do(name, sendReport(report))
+		if _, ok := errors.AsType[*workflow.StepFailedError](err); ok {
+			failed = append(failed, err)
+			continue
+		}
+		if err != nil {
 			return 0, err
 		}
 	}
 
-	return len(reports), nil
+	return len(reports) - len(failed), errors.Join(failed...)
 }
 ```
 
@@ -243,6 +249,9 @@ func (w WeeklyReport) Handle(run *workflow.Run) (int, error) {
 1. **`aggregate`**: 全プロジェクトの ID を読み、`task.Map` でプロジェクトごとの数を**並行に**数える（下の「Go の並行処理」）。戻り値は `[]ProjectStats`（担当者は ID のまま）
 2. **`build reports`**: プロジェクト名・owner・担当者の名前を 2 クエリで引き、メールにそのまま渡せる `[]mails.WeeklyReport` にする。名前が JSON で保存されるので、送信のステップは集計し直さない
 3. **`send report for project N`**: プロジェクトごとに 1 ステップ。owner を DB から読み直し、`mail.To(&owner).Send(ctx, report)` で**その場で送る**（キューに積まない）。ステップが成功した＝送れた、になるので、再開したときに送ったものを送り直さない
+   - 1 つの送信が試し直しを使い切っても、すぐには run を失敗させず、**残りのプロジェクトを送ってから**まとめて失敗にする。1 人の owner のアドレスが壊れているだけで、他の全員にレポートが届かなくなるのを避けるため（PHP の「1 通 1 ジョブ」と同じ振る舞いにそろえた）
+   - 試し直しを使い切ったステップは、以後の進行でも毎回同じ `*workflow.StepFailedError` を返す（`workflows.md#permanent-step-failures`）。だから `errors.AsType` で見分けて `continue` しても、`Handle` が通る道は毎回同じになる
+   - レポートを作った後に owner（とそのプロジェクト）が削除されていたら、送らずにステップを成功にする。失敗にすると `workflow:retry` しても直らないため
 
 ### `Handle` の決まりごと
 
@@ -286,7 +295,7 @@ func (*SendWeeklyReports) Run(ctx context.Context, c *console.Console) error {
 ### 失敗したときの振る舞い
 
 - ステップは既定で **3 回**まで試す。2 回目は 10 秒後、3 回目は 1 分後。待っている間 run は止まり（ワーカーを占有しない）、時間になるとキューのジョブが起こす
-- 3 回とも失敗すると run が `failed` になる。`workflow:show <id>` で、どのステップが何回失敗したか、最後のエラーが見える
+- 3 回とも失敗したステップがあると、残りのプロジェクトを送り終えてから run が `failed` になる。試し直しを待っている間は run 全体が止まるので、後ろのプロジェクトの送信はその分（最大 1 分 10 秒ほど）遅れる。`workflow:show <id>` で、どのステップが何回失敗したか、最後のエラーが見える
 - `workflow:retry <id>` で、**失敗したステップから**やり直す。それより前のステップは保存した結果をそのまま使うので、集計し直さず、送り終わったメールも送らない
 - 途中でワーカーが落ちても同じ。手で確かめたとき（下の「動かし方」）は、2 つ目のプロジェクトの送信が失敗して待っている間にワーカーを kill し、メールアドレスを直してワーカーを起動し直すと、そのステップから再開して、1 つ目のプロジェクトには 1 通しか届かなかった
 
@@ -388,8 +397,9 @@ func (w WeeklyReport) statsFor(ctx context.Context, projectID int64) (ProjectSta
 - `workflowtest.Start(client, workflows.WeeklyReport{...})` で run を始め、終わるか止まるまで進める。`AssertCompletedWith(2)`（出力）、`AssertStepTries("aggregate", 1)` が使える
 - `mailtest.New(client)` → `emails.AssertSent(func(m mails.WeeklyReport, email *mail.Email) bool {...})` で、owner ごとの 1 通と数・本文を見る（ステップの中で `Send` しているので `AssertQueued` ではない）
 - **途中で失敗したとき**: owner のメールアドレスを壊すと、そのプロジェクトの送信ステップが失敗して `AssertRetrying("send report for project N")`。アドレスを直し、`client.Travel(10 * time.Second)` → `run.Advance()` で完了し、`AssertStepTries` で「集計と他のプロジェクトの送信は 1 回、失敗したものだけ 2 回」、メールは合わせて 2 通
-- 3 回とも失敗させると `AssertFailedWith("isn't a valid email address")`。直してから `client.Command("workflow:retry " + id)` → `run.Advance()` で完了し、送り直しはない
+- 失敗するプロジェクトを先（ID が小さい方）にして 3 回とも失敗させると、後ろのプロジェクトには送ってから `AssertFailedWith("isn't a valid email address")`。直してから `client.Command("workflow:retry " + id)` → `run.Advance()` で完了し、送り直しはない
 - コマンド: `workflowtest.New(client)`（開始をフェイク）→ `started.AssertStarted(func(w workflows.WeeklyReport) bool {...})` で期間を見る
+- `workflowtest.WithStep("build reports", ...)` で存在しない owner のレポートを渡すと、送らずに完了する
 - `completed_at` は画面の PATCH で入る・残る・消える、作るときに `done` なら入る
 
 ## 動かし方

@@ -150,21 +150,26 @@ func TestARetriedSendDoesNotSendTheOtherReportsAgain(t *testing.T) {
 func TestAFailedRunResumesFromTheFailedStepWithWorkflowRetry(t *testing.T) {
 	client := tests.New(t)
 	client.TravelTo(reportUntil.Add(8 * time.Hour))
-	first, broken := client.Create(factories.User), client.Create(factories.User)
-	healthy := client.Create(factories.Project.For("owner", first))
+	broken, last := client.Create(factories.User), client.Create(factories.User)
 	failing := client.Create(factories.Project.For("owner", broken))
+	healthy := client.Create(factories.Project.For("owner", last))
 	breakEmail(t, client, &broken)
 	emails := mailtest.New(client)
 
-	// A step is tried three times, 10 seconds and then a minute apart.
+	// A step is tried three times, 10 seconds and then a minute apart. The
+	// reports after the failing one still go out before the run fails.
 	run := workflowtest.Start(client, reportWeek).AssertRetrying(sendStep(&failing))
 	client.Travel(10 * time.Second)
 	run.Advance().AssertRetrying(sendStep(&failing))
 	client.Travel(time.Minute)
 	run.Advance().
 		AssertFailedWith("isn't a valid email address").
-		AssertStepTries(sendStep(&failing), 3)
+		AssertStepTries(sendStep(&failing), 3).
+		AssertStepTries(sendStep(&healthy), 1)
 	emails.AssertSentTimes[mails.WeeklyReport](1)
+	emails.AssertSent(func(m mails.WeeklyReport, email *mail.Email) bool {
+		return m.ProjectID == healthy.ID && email.HasTo(last.Email)
+	})
 
 	fixEmail(t, client, &broken)
 	client.Command("workflow:retry " + string(run.ID())).AssertSuccessful()
@@ -172,6 +177,18 @@ func TestAFailedRunResumesFromTheFailedStepWithWorkflowRetry(t *testing.T) {
 	run.Advance().AssertCompletedWith(2).AssertStepTries(sendStep(&healthy), 1)
 	emails.AssertSentTimes[mails.WeeklyReport](2)
 	emails.AssertSent(func(m mails.WeeklyReport, _ *mail.Email) bool { return m.ProjectID == failing.ID })
+}
+
+func TestAReportWhoseOwnerWasDeletedIsSkipped(t *testing.T) {
+	client := tests.New(t)
+	client.TravelTo(reportUntil.Add(8 * time.Hour))
+	emails := mailtest.New(client)
+
+	workflowtest.Start(client, reportWeek,
+		workflowtest.WithStep("build reports", []mails.WeeklyReport{{ProjectID: 1, OwnerID: 999999}}),
+	).AssertCompletedWith(1)
+
+	emails.AssertNothingSent()
 }
 
 func TestTheCommandStartsTheReportForThePastSevenDays(t *testing.T) {

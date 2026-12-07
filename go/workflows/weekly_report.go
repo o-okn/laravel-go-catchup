@@ -3,10 +3,12 @@ package workflows
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/task"
@@ -58,14 +60,22 @@ func (w WeeklyReport) Handle(run *workflow.Run) (int, error) {
 		return 0, err
 	}
 
+	// A report that can't be sent fails the run only after the others are
+	// sent, so one owner's bad address doesn't hold back everyone else's.
+	var failed []error
 	for _, report := range reports {
 		name := fmt.Sprintf("send report for project %d", report.ProjectID)
-		if err := run.Do(name, sendReport(report)); err != nil {
+		err := run.Do(name, sendReport(report))
+		if _, ok := errors.AsType[*workflow.StepFailedError](err); ok {
+			failed = append(failed, err)
+			continue
+		}
+		if err != nil {
 			return 0, err
 		}
 	}
 
-	return len(reports), nil
+	return len(reports) - len(failed), errors.Join(failed...)
 }
 
 // aggregate counts every project at once, a few at a time. It's one step, so
@@ -179,6 +189,9 @@ func busiestFirst(a, b mails.AssigneeTaskCount) int {
 func sendReport(report mails.WeeklyReport) func(context.Context) error {
 	return func(ctx context.Context) error {
 		owner, err := model.Find[models.User](ctx, report.OwnerID)
+		if db.IsNotFound(err) {
+			return nil // the owner, and so the project, was deleted after the reports were built
+		}
 		if err != nil {
 			return err
 		}
