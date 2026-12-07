@@ -4,6 +4,7 @@ import (
 	"context"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/broadcast"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
@@ -24,14 +25,16 @@ func CreateTask(ctx context.Context, task *models.Task) error {
 	return nil
 }
 
-// UpdateTask saves the changes and tells the assignee when it's someone new.
+// UpdateTask saves the changes, tells the assignee when it's someone new, and
+// broadcasts a status change to the project's other open pages.
 func UpdateTask(ctx context.Context, task *models.Task, values db.Values) error {
-	before := assigneeOf(task)
+	assignee, status := assigneeOf(task), task.Status
 	if err := model.Update(ctx, task, values); err != nil {
 		return err
 	}
 
-	announceAssignee(ctx, task, before)
+	announceAssignee(ctx, task, assignee)
+	announceStatus(ctx, task, status)
 
 	return nil
 }
@@ -55,6 +58,23 @@ func announceAssignee(ctx context.Context, task *models.Task, before int64) {
 	}
 
 	if err := event.Dispatch(ctx, events.TaskAssigned{Task: *task, AssigneeID: assignee}); err != nil {
+		laravel.Report(ctx, err)
+	}
+}
+
+// announceStatus broadcasts TaskStatusChanged when the status moved. ToOthers
+// skips the browser tab that made the change, which already has the new page.
+func announceStatus(ctx context.Context, task *models.Task, before models.TaskStatus) {
+	if task.Status == before {
+		return
+	}
+
+	err := event.Dispatch(broadcast.ToOthers(ctx), events.TaskStatusChanged{
+		ProjectID: task.ProjectID,
+		TaskID:    task.ID,
+		Status:    task.Status,
+	})
+	if err != nil {
 		laravel.Report(ctx, err)
 	}
 }

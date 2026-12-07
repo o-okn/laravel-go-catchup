@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Events\TaskAssigned;
+use App\Events\TaskStatusChanged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreTaskRequest;
 use App\Http\Requests\Api\UpdateTaskRequest;
@@ -50,6 +51,10 @@ class TaskController extends Controller
         $task->update($request->taskAttributes());
 
         TaskAssigned::dispatchIf($task->wasChanged('assignee_id') && $task->assignee_id !== null, $task);
+
+        if ($task->wasChanged('status')) {
+            broadcast(new TaskStatusChanged($task))->toOthers();
+        }
 
         return TaskResource::make($task->load('assignee'));
     }

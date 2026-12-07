@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\TaskStatus;
 use App\Events\TaskAssigned;
+use App\Events\TaskStatusChanged;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -51,7 +53,7 @@ class TaskController extends Controller
 
         return Inertia::render('tasks/index', [
             'project' => $project,
-            'tasks' => $tasks,
+            'tasks' => Inertia::live($tasks, TaskStatusChanged::class, new PrivateChannel("projects.{$project->id}")),
             'members' => $this->membersOf($project),
             'filters' => $filters,
         ]);
@@ -96,13 +98,13 @@ class TaskController extends Controller
 
         return Inertia::render('tasks/show', [
             'project' => $project,
-            'task' => $task->load([
+            'task' => Inertia::live($task->load([
                 'assignee',
                 'creator',
                 'tags' => fn (BelongsToMany $query) => $query->orderBy('name')->orderBy('tags.id'),
                 'comments' => fn (HasMany $query) => $query->with('user')->oldest()->orderBy('id'),
                 'attachments' => fn (HasMany $query) => $query->with('user')->oldest()->orderBy('id'),
-            ]),
+            ]), new TaskStatusChanged($task)),
             'tags' => $project->tags()->orderBy('name')->orderBy('id')->get(),
         ]);
     }
@@ -129,6 +131,10 @@ class TaskController extends Controller
         $task->update($request->taskAttributes());
 
         TaskAssigned::dispatchIf($task->wasChanged('assignee_id') && $task->assignee_id !== null, $task);
+
+        if ($task->wasChanged('status')) {
+            broadcast(new TaskStatusChanged($task))->toOthers();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
 
