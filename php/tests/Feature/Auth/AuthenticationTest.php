@@ -56,6 +56,17 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
+test('a wrong password puts an error on the email field', function () {
+    $user = User::factory()->create();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ])->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
 test('users can logout', function () {
     $user = User::factory()->create();
 
