@@ -149,7 +149,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Delete(r, &project); err != nil {
+	if err := actions.DeleteProject(r, &project); err != nil {
 		return web.Fail(err)
 	}
 

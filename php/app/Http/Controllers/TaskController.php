@@ -101,6 +101,7 @@ class TaskController extends Controller
                 'creator',
                 'tags' => fn (BelongsToMany $query) => $query->orderBy('name')->orderBy('tags.id'),
                 'comments' => fn (HasMany $query) => $query->with('user')->oldest()->orderBy('id'),
+                'attachments' => fn (HasMany $query) => $query->with('user')->oldest()->orderBy('id'),
             ]),
             'tags' => $project->tags()->orderBy('name')->orderBy('id')->get(),
         ]);

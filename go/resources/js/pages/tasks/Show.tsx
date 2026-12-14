@@ -18,6 +18,7 @@ export default function Show({ project, task, tags }: Props) {
     const taskPath = `${tasksPath}/${task.id}`;
     const taskTagIds = new Set((task.tags ?? []).map((tag) => tag.id));
     const comments = task.comments ?? [];
+    const attachments = task.attachments ?? [];
 
     return (
         <AppLayout title={task.title}>
@@ -151,6 +152,69 @@ export default function Show({ project, task, tags }: Props) {
             </section>
 
             <section className="grid gap-3">
+                <h2 className="font-semibold text-gray-900">Attachments</h2>
+                {attachments.length === 0 ? (
+                    <p className="text-sm">No files attached yet.</p>
+                ) : (
+                    <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+                        {attachments.map((attachment) => (
+                            <li
+                                key={attachment.id}
+                                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm"
+                            >
+                                <a
+                                    href={`${taskPath}/attachments/${attachment.id}`}
+                                    className="min-w-0 font-medium break-all text-gray-900 underline underline-offset-4"
+                                >
+                                    {attachment.name}
+                                </a>
+                                <span className="text-gray-600">
+                                    {fileSize(attachment.size)} · {attachment.user?.name ?? 'Deleted user'}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <Form
+                    action={`${taskPath}/attachments`}
+                    method="post"
+                    resetOnSuccess
+                    options={{ preserveScroll: true }}
+                    className="grid gap-3"
+                >
+                    {({ errors, processing, progress }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <label htmlFor="file" className="text-sm font-medium text-gray-900">
+                                    Attach a file
+                                </label>
+                                <input
+                                    id="file"
+                                    name="file"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                                    required
+                                    className="text-sm"
+                                />
+                                <p className="text-xs text-gray-600">Images or PDF, up to 10 MB.</p>
+                                <InputError message={errors.file} />
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="rounded-md bg-gray-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+                                >
+                                    Upload
+                                </button>
+                                {progress && <progress value={progress.percentage} max={100} className="w-32" />}
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </section>
+
+            <section className="grid gap-3">
                 <h2 className="font-semibold text-gray-900">Comments</h2>
                 {comments.length === 0 ? (
                     <p className="text-sm">No comments yet.</p>
@@ -221,4 +285,15 @@ export default function Show({ project, task, tags }: Props) {
             </section>
         </AppLayout>
     );
+}
+
+function fileSize(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(0)} KB`;
+    }
+
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
