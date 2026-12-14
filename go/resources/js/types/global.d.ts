@@ -7,6 +7,20 @@ export interface User {
     updated_at: string;
 }
 
+export interface Project {
+    id: number;
+    name: string;
+    description: string | null;
+    owner_id: number;
+    created_at: string;
+    updated_at: string;
+    members_count?: number;
+}
+
+export interface ProjectMember extends User {
+    join: { role: 'owner' | 'member'; created_at: string; updated_at: string };
+}
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {

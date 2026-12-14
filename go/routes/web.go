@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/dashboard"
+	"app/handlers/projectmembers"
+	"app/handlers/projects"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
 	"app/handlers/verification"
@@ -38,6 +40,20 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Middleware(auth.Authenticate{}, auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
 		route.Get("/dashboard", dashboard.Show).Name("dashboard")
+
+		route.Resource("projects", routing.Resource{
+			Index:   projects.Index,
+			Create:  projects.Create,
+			Store:   projects.Store,
+			Show:    projects.Show,
+			Edit:    projects.Edit,
+			Update:  projects.Update,
+			Destroy: projects.Destroy,
+		})
+		route.Prefix("/projects/{project}").Name("projects.").Resource("members", routing.Resource{
+			Store:   projectmembers.Store,
+			Destroy: projectmembers.Destroy,
+		})
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
