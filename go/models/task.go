@@ -41,6 +41,8 @@ type Task struct {
 	Creator  *User     `json:"creator,omitzero" model:"belongs_to"`
 	Comments []Comment `json:"comments,omitzero" model:"has_many"`
 	Tags     []Tag     `json:"tags,omitzero" model:"belongs_to_many"`
+
+	CommentsCount *int `json:"comments_count,omitzero" model:"count"`
 }
 
 // Untrashed is the scope that relationships name with scope=Untrashed, so

@@ -19,6 +19,27 @@ export type Task = {
     deleted_at: string | null;
     assignee?: User | null;
     creator?: User | null;
+    tags?: Tag[];
+    comments?: Comment[];
+    comments_count?: number;
+};
+
+export type Tag = {
+    id: number;
+    project_id: number;
+    name: string;
+    created_at: string;
+    updated_at: string;
+};
+
+export type Comment = {
+    id: number;
+    task_id: number;
+    user_id: number;
+    body: string;
+    created_at: string;
+    updated_at: string;
+    user?: User | null;
 };
 
 export type PaginationLink = {

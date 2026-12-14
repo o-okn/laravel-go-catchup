@@ -130,8 +130,18 @@ export default function TaskIndex({ project, tasks, members, filters }: Props) {
                                     href={show({ project, task })}
                                     className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-accent"
                                 >
-                                    <span className="min-w-0 truncate font-medium">
-                                        {task.title}
+                                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <span className="truncate font-medium">
+                                            {task.title}
+                                        </span>
+                                        {task.tags?.map((tag) => (
+                                            <Badge
+                                                key={tag.id}
+                                                variant="outline"
+                                            >
+                                                {tag.name}
+                                            </Badge>
+                                        ))}
                                     </span>
                                     <span className="flex shrink-0 items-center gap-3 text-sm text-muted-foreground">
                                         <Badge variant="secondary">
@@ -147,6 +157,12 @@ export default function TaskIndex({ project, tasks, members, filters }: Props) {
                                         <span>
                                             {task.assignee?.name ??
                                                 'Unassigned'}
+                                        </span>
+                                        <span>
+                                            {task.comments_count ?? 0}{' '}
+                                            {task.comments_count === 1
+                                                ? 'comment'
+                                                : 'comments'}
                                         </span>
                                     </span>
                                 </Link>
