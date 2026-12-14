@@ -3,9 +3,11 @@ package tasks
 import (
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -13,6 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/events"
 	"app/models"
 )
 
@@ -164,6 +167,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	announceAssignee(r, &task, 0)
+
 	inertia.Flash(r, "status", "Task created.")
 
 	return web.RedirectRoute("projects.tasks.show", "project", &project, "task", &task)
@@ -231,9 +236,12 @@ func Update(r *web.Request) *web.Response {
 		values["due_at"] = endOfDay(due)
 	}
 
+	before := assigneeOf(&task)
 	if err := model.Update(r, &task, values); err != nil {
 		return web.Fail(err)
 	}
+
+	announceAssignee(r, &task, before)
 
 	inertia.Flash(r, "status", "Task updated.")
 
@@ -276,6 +284,29 @@ func viewableTask(r *web.Request) (models.Project, models.Task, error) {
 	task, err := model.Related[models.Task](&project, "tasks").FromRoute(r, "task")
 
 	return project, task, err
+}
+
+// announceAssignee dispatches TaskAssigned when the task's assignee is someone
+// other than before. The task is already saved, so a failed dispatch is
+// reported instead of failing the request.
+func announceAssignee(r *web.Request, task *models.Task, before int64) {
+	assignee := assigneeOf(task)
+	if assignee == 0 || assignee == before {
+		return
+	}
+
+	if err := event.Dispatch(r, events.TaskAssigned{Task: *task, AssigneeID: assignee}); err != nil {
+		laravel.Report(r, err)
+	}
+}
+
+// assigneeOf returns the assignee's ID, or 0 when the task is unassigned.
+func assigneeOf(task *models.Task) int64 {
+	if task.AssigneeID == nil {
+		return 0
+	}
+
+	return *task.AssigneeID
 }
 
 func membersOf(r *web.Request, project *models.Project) ([]models.ProjectMember, error) {
