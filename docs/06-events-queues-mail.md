@@ -108,34 +108,40 @@ type TaskAssigned struct {
 }
 ```
 
-[`handlers/tasks/tasks.go`](../go/handlers/tasks/tasks.go):
+[`actions/tasks.go`](../go/actions/tasks.go)（画面と JSON API の両方のハンドラから呼ぶ。[09 章](09-json-api.md)で `handlers/tasks` から移した）:
 
 ```go
-// Store
-if err := model.Create(r, &task); err != nil {
-	return web.Fail(err)
+func CreateTask(ctx context.Context, task *models.Task) error {
+	if err := model.Create(ctx, task); err != nil {
+		return err
+	}
+
+	announceAssignee(ctx, task, 0)
+
+	return nil
 }
 
-announceAssignee(r, &task, 0)
+func UpdateTask(ctx context.Context, task *models.Task, values db.Values) error {
+	before := assigneeOf(task)
+	if err := model.Update(ctx, task, values); err != nil {
+		return err
+	}
 
-// Update
-before := assigneeOf(&task)
-if err := model.Update(r, &task, values); err != nil {
-	return web.Fail(err)
+	announceAssignee(ctx, task, before)
+
+	return nil
 }
-
-announceAssignee(r, &task, before)
 ```
 
 ```go
-func announceAssignee(r *web.Request, task *models.Task, before int64) {
+func announceAssignee(ctx context.Context, task *models.Task, before int64) {
 	assignee := assigneeOf(task)
 	if assignee == 0 || assignee == before {
 		return
 	}
 
-	if err := event.Dispatch(r, events.TaskAssigned{Task: *task, AssigneeID: assignee}); err != nil {
-		laravel.Report(r, err)
+	if err := event.Dispatch(ctx, events.TaskAssigned{Task: *task, AssigneeID: assignee}); err != nil {
+		laravel.Report(ctx, err)
 	}
 }
 ```

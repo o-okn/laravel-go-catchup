@@ -3,11 +3,9 @@ package tasks
 import (
 	"time"
 
-	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/event"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -15,7 +13,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	"app/events"
 	"app/models"
 )
 
@@ -59,6 +56,20 @@ func (f *NewTask) Rules(r *web.Request) (validation.Rules, error) {
 	), nil
 }
 
+// Task builds the task to store in the project, created by creatorID.
+func (f *NewTask) Task(projectID, creatorID int64) models.Task {
+	return models.Task{
+		ProjectID:  projectID,
+		Title:      f.Title,
+		Body:       f.Body,
+		Status:     f.Status,
+		Priority:   f.Priority,
+		DueAt:      endOfDay(f.DueAt),
+		AssigneeID: f.AssigneeID,
+		CreatorID:  creatorID,
+	}
+}
+
 // TaskChanges is a partial update: the edit form sends every field, while the
 // status buttons send only status...
 type TaskChanges struct {
@@ -83,6 +94,22 @@ func (f *TaskChanges) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&f.Priority, rule.Required, rule.In(models.PriorityLow, models.PriorityMedium, models.PriorityHigh)),
 		rule.Field(&f.AssigneeID, members),
 	), nil
+}
+
+// Values holds only the fields the request sent, for model.Update.
+func (f *TaskChanges) Values() db.Values {
+	values := db.Values{
+		"title":       f.Title,
+		"body":        f.Body,
+		"status":      f.Status,
+		"priority":    f.Priority,
+		"assignee_id": f.AssigneeID,
+	}
+	if due, ok := f.DueAt.Get(); ok {
+		values["due_at"] = endOfDay(due)
+	}
+
+	return values
 }
 
 func Index(r *web.Request) *web.Response {
@@ -153,21 +180,10 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	task := models.Task{
-		ProjectID:  project.ID,
-		Title:      form.Title,
-		Body:       form.Body,
-		Status:     form.Status,
-		Priority:   form.Priority,
-		DueAt:      endOfDay(form.DueAt),
-		AssigneeID: form.AssigneeID,
-		CreatorID:  models.CurrentUser(r).ID,
-	}
-	if err := model.Create(r, &task); err != nil {
+	task := form.Task(project.ID, models.CurrentUser(r).ID)
+	if err := actions.CreateTask(r, &task); err != nil {
 		return web.Fail(err)
 	}
-
-	announceAssignee(r, &task, 0)
 
 	inertia.Flash(r, "status", "Task created.")
 
@@ -229,23 +245,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	values := db.Values{
-		"title":       form.Title,
-		"body":        form.Body,
-		"status":      form.Status,
-		"priority":    form.Priority,
-		"assignee_id": form.AssigneeID,
-	}
-	if due, ok := form.DueAt.Get(); ok {
-		values["due_at"] = endOfDay(due)
-	}
-
-	before := assigneeOf(&task)
-	if err := model.Update(r, &task, values); err != nil {
+	if err := actions.UpdateTask(r, &task, form.Values()); err != nil {
 		return web.Fail(err)
 	}
-
-	announceAssignee(r, &task, before)
 
 	inertia.Flash(r, "status", "Task updated.")
 
@@ -288,29 +290,6 @@ func viewableTask(r *web.Request) (models.Project, models.Task, error) {
 	task, err := model.Related[models.Task](&project, "tasks").FromRoute(r, "task")
 
 	return project, task, err
-}
-
-// announceAssignee dispatches TaskAssigned when the task's assignee is someone
-// other than before. The task is already saved, so a failed dispatch is
-// reported instead of failing the request.
-func announceAssignee(r *web.Request, task *models.Task, before int64) {
-	assignee := assigneeOf(task)
-	if assignee == 0 || assignee == before {
-		return
-	}
-
-	if err := event.Dispatch(r, events.TaskAssigned{Task: *task, AssigneeID: assignee}); err != nil {
-		laravel.Report(r, err)
-	}
-}
-
-// assigneeOf returns the assignee's ID, or 0 when the task is unassigned.
-func assigneeOf(task *models.Task) int64 {
-	if task.AssigneeID == nil {
-		return 0
-	}
-
-	return *task.AssigneeID
 }
 
 func membersOf(r *web.Request, project *models.Project) ([]models.ProjectMember, error) {
