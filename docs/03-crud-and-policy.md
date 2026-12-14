@@ -67,7 +67,7 @@ route.Middleware(auth.Authenticate{}, auth.RequireVerifiedEmail{}).Group(func(ro
 ### 違いと理由
 
 - PHP はコントローラーのクラス名を文字列で渡し、メソッド名の規約で結び付く。Go は関数値を構造体のフィールドに入れるので、打ち間違いや未実装はコンパイルで分かる
-- `go run . route:list` と `sail artisan route:list --path=projects` で、両方とも同じ 9 本のルートが出る
+- この章の時点では、`go run . route:list` と `sail artisan route:list --path=projects` で両方とも同じ 9 本のルートが出た（後の章でタスクなどのルートが増える）
 
 ## コントローラー ↔ ハンドラー
 
