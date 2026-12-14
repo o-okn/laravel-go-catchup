@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $due_at
  * @property int|null $assignee_id
  * @property int $creator_id
+ * @property CarbonImmutable|null $completed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -52,6 +54,14 @@ class Task extends Model
      */
     protected static function booted(): void
     {
+        // completed_at follows the status, so the weekly report can count the
+        // week's completions. A value set on purpose (a factory) is kept.
+        static::saving(function (Task $task) {
+            if ($task->isDirty('status') && ! $task->isDirty('completed_at')) {
+                $task->completed_at = $task->status === TaskStatus::Done ? now() : null;
+            }
+        });
+
         static::forceDeleting(function (Task $task) {
             $task->attachments()->get()->each->delete();
         });
@@ -68,6 +78,7 @@ class Task extends Model
             'status' => TaskStatus::class,
             'priority' => TaskPriority::class,
             'due_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
     }
 

@@ -35,6 +35,7 @@ export interface Task {
     due_at: string | null;
     assignee_id: number | null;
     creator_id: number;
+    completed_at: string | null;
     created_at: string;
     updated_at: string;
     deleted_at: string | null;
