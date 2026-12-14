@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/broadcasttest"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
@@ -85,6 +86,8 @@ func TestUpdatesThatKeepOrClearTheAssigneeQueueNothing(t *testing.T) {
 	project := client.Create(factories.Project.For("owner", owner))
 	task := client.Create(taskIn(&project, &owner), func(task *models.Task) { task.AssigneeID = &owner.ID })
 	queued := queuetest.New(client)
+	// The status change broadcasts through the queue; the fake keeps it off.
+	broadcasttest.New(client)
 
 	for _, form := range []url.Values{
 		{"status": {"doing"}},

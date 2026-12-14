@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/events"
 	"app/models"
 )
 
@@ -149,7 +150,7 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("tasks/Index", inertia.Props{
 		"project": project,
-		"tasks":   tasks.WithQueryString(),
+		"tasks":   inertia.Live(tasks.WithQueryString(), events.TaskStatusChanged{ProjectID: project.ID}),
 		"members": members,
 		"filters": filters,
 	})
@@ -217,7 +218,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("tasks/Show", inertia.Props{"project": project, "task": task, "tags": projectTags})
+	return inertia.Render("tasks/Show", inertia.Props{
+		"project": project,
+		"task":    inertia.Live(task, events.TaskStatusChanged{ProjectID: project.ID}),
+		"tags":    projectTags,
+	})
 }
 
 func Edit(r *web.Request) *web.Response {
