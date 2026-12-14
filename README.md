@@ -40,4 +40,75 @@ docs/   機能ごとの見比べノート（PHP ではこう、Go ではこう�
 
 ## 動かし方
 
-雛形ができたら（issue #1）ここに書く。
+必要なもの: Docker、Go 1.27 以上、Node.js 24（または 22.18 以上）、[Laravel CLI](https://laravel.com/go/docs/installation)（無くても `go run .` で代わりになる）。PHP は Mac に入っているものを使わず、すべて Docker（Sail）の中で動かす。
+
+| アプリ | URL | DB（ホスト側のポート） | Redis | その他 |
+| --- | --- | --- | --- | --- |
+| Go（`go/`） | http://127.0.0.1:8000 | 5433 | 6380 | |
+| PHP（`php/`） | http://localhost:8080 | 5432 | 6379 | Mailpit http://localhost:8025、Vite 5173 |
+
+> 8000 番を別のアプリが使っているときは、`go/.env` に `SERVER_PORT=8010` のように書けば Go のアプリはそのポートで起動する（`.env` はコミットしない）。
+
+### Go（Laravel Go）
+
+```sh
+cd go
+cp .env.example .env
+go run . key:generate          # APP_KEY を .env に書く
+docker compose up -d --wait    # postgres（5433）と redis（6380）
+go run . migrate               # laravel CLI があれば `laravel migrate` でもよい
+npm install
+laravel dev                    # サーバー・キューワーカー・Vite をまとめて起動（`npm run dev` でも同じ）
+```
+
+http://127.0.0.1:8000 を開く。止めるときは `laravel dev` を Ctrl+C、DB は `docker compose down`（データは volume に残る。消すなら `docker compose down -v`）。
+
+テストとチェック（`docker compose up -d --wait` で DB を起動しておく。テストは `laravel_test_1` などのコピーを自動で作るので、開発用の DB は汚れない）:
+
+```sh
+cd go
+go test ./...
+go vet ./...
+gofmt -l .                     # 何も出なければ OK
+npm run types:check
+npm run check                  # フロントの lint / format
+```
+
+Laravel Go のドキュメントは `go.laravel.com` に同梱されている。場所は `cd go && .agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` で分かる（例: `~/go/pkg/mod/go.laravel.com@v0.2.0/docs`）。
+
+### PHP（Laravel 13 + Sail）
+
+初回だけ、Sail がまだ無いので Composer の Docker イメージで依存を入れる。
+
+```sh
+cd php
+cp .env.example .env
+docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/var/www/html -w /var/www/html \
+  -e COMPOSER_HOME=/tmp/composer laravelsail/php84-composer:latest composer install
+./vendor/bin/sail up -d                 # 初回はイメージのビルドで数分かかる
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run build         # 開発中は `./vendor/bin/sail npm run dev`
+```
+
+http://localhost:8080 を開く。止めるときは `./vendor/bin/sail down`（データは volume に残る。消すなら `./vendor/bin/sail down -v`）。
+
+テストとチェック:
+
+```sh
+cd php
+./vendor/bin/sail artisan test           # Pest
+./vendor/bin/sail bin pint --test        # コードスタイル（直すなら --test を外す）
+./vendor/bin/sail npm run types:check
+```
+
+`npm run build` の途中で `php artisan wayfinder:generate` が呼ばれるので、PHP 側の npm は Mac で直接ではなく `./vendor/bin/sail npm ...` で動かす。
+
+### 両方を同時に動かすとき
+
+ポートは上の表のとおりぶつからないようにしてある。ただし Sail は Vite 用に 5173 番を常に使うので、Go 側の `npm run dev:vite` は空いている次のポート（5174 など）で起動する。
+
+### CI
+
+`.github/workflows/ci.yml` が push（main）と pull request で動く。Go は gofmt・vet・`go test -race`・`types:check`、PHP は Pint と `artisan test`。どちらも Postgres のサービスコンテナを使う。
