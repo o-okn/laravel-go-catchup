@@ -23,3 +23,20 @@ func CreateProject(ctx context.Context, owner *models.User, project *models.Proj
 		})
 	})
 }
+
+// RemoveProjectMember detaches the member and unassigns their tasks in the
+// project, since only members may be assignees...
+func RemoveProjectMember(ctx context.Context, project *models.Project, member *models.ProjectMember) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if _, err := model.Detach(ctx, project, "members", member.ID); err != nil {
+			return err
+		}
+
+		_, err := model.Query[models.Task]().
+			WhereEq("project_id", project.ID).
+			WhereEq("assignee_id", member.ID).
+			Update(ctx, db.Values{"assignee_id": nil})
+
+		return err
+	})
+}

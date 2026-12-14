@@ -14,6 +14,7 @@ import (
 	"app/handlers/projects"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
+	"app/handlers/tasks"
 	"app/handlers/verification"
 	"app/handlers/welcome"
 )
@@ -53,6 +54,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Prefix("/projects/{project}").Name("projects.").Resource("members", routing.Resource{
 			Store:   projectmembers.Store,
 			Destroy: projectmembers.Destroy,
+		})
+		route.Prefix("/projects/{project}").Name("projects.").Resource("tasks", routing.Resource{
+			Index:   tasks.Index,
+			Create:  tasks.Create,
+			Store:   tasks.Store,
+			Show:    tasks.Show,
+			Edit:    tasks.Edit,
+			Update:  tasks.Update,
+			Destroy: tasks.Destroy,
 		})
 	})
 

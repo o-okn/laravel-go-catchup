@@ -7,6 +7,7 @@ use App\Http\Requests\StoreProjectMemberRequest;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -27,13 +28,16 @@ class ProjectMemberController extends Controller
     }
 
     /**
-     * Remove a member from the project.
+     * Remove a member from the project, unassigning their tasks in it.
      */
     public function destroy(Project $project, User $member): RedirectResponse
     {
         Gate::authorize('removeMember', [$project, $member]);
 
-        $project->members()->detach($member);
+        DB::transaction(function () use ($project, $member) {
+            $project->members()->detach($member);
+            $project->tasks()->withTrashed()->where('assignee_id', $member->id)->update(['assignee_id' => null]);
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name was removed from the project.', ['name' => $member->name])]);
 

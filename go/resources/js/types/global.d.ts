@@ -21,6 +21,45 @@ export interface ProjectMember extends User {
     join: { role: 'owner' | 'member'; created_at: string; updated_at: string };
 }
 
+export type TaskStatus = 'todo' | 'doing' | 'done';
+
+export type TaskPriority = 1 | 2 | 3;
+
+export interface Task {
+    id: number;
+    project_id: number;
+    title: string;
+    body: string | null;
+    status: TaskStatus;
+    priority: TaskPriority;
+    due_at: string | null;
+    assignee_id: number | null;
+    creator_id: number;
+    created_at: string;
+    updated_at: string;
+    deleted_at: string | null;
+    assignee?: User | null;
+    creator?: User | null;
+}
+
+export interface PaginationLink {
+    url: string | null;
+    label: string;
+    page?: number;
+    active: boolean;
+}
+
+export interface Paginator<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: PaginationLink[];
+}
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
