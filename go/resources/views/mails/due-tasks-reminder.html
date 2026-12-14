@@ -1,0 +1,15 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Tasks due within 24 hours</h1>
+<p>Hi {{.Assignee.Name}}, these tasks assigned to you are due soon.</p>
+
+<ul>
+{{range .Tasks}}
+    <li>
+        <a href="{{route "projects.tasks.show" "project" .ProjectID "task" .ID}}">{{.Title}}</a>
+        ({{.Project.Name}}, due {{.DueAt.Format "2006-01-02"}})
+    </li>
+{{end}}
+</ul>
+{{end}}
